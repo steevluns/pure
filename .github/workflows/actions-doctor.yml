@@ -1,0 +1,101 @@
+name: Actions Doctor
+
+on:
+  push:
+    paths: [".github/workflows/**"]
+  pull_request:
+    paths: [".github/workflows/**"]
+  workflow_run:
+    workflows: ["Android CI"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: actions-doctor-\u0024{{ github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  validate-workflows:
+    if: github.event_name != 'workflow_run'
+    name: Validate GitHub Actions workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint workflow files
+        uses: rhysd/actionlint@v1
+
+  diagnose-and-recover:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
+    name: Diagnose failed Android CI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Collect failed job logs
+        id: logs
+        env:
+          GH_TOKEN: \u0024{{ github.token }}
+          GH_REPO: \u0024{{ github.repository }}
+          RUN_ID: \u0024{{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          mkdir -p doctor-logs
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" > doctor-logs/jobs.json
+          jq -r '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv' doctor-logs/jobs.json > doctor-logs/failed-jobs.tsv
+          while IFS=$'\t' read -r job_id job_name; do
+            [ -n "$job_id" ] || continue
+            safe_name=$(printf '%s' "$job_name" | tr -cs 'A-Za-z0-9._-' '_')
+            gh api "repos/$GH_REPO/actions/jobs/$job_id/logs" > "doctor-logs/$safe_name.zip" || true
+            unzip -oq "doctor-logs/$safe_name.zip" -d "doctor-logs/$safe_name" || true
+          done < doctor-logs/failed-jobs.tsv
+          grep -RihE "timed out|connection reset|ECONNRESET|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|TLS handshake timeout|Could not resolve host" doctor-logs --include='*.txt' --include='*.log' > doctor-logs/transient-matches.txt || true
+          if [ -s doctor-logs/transient-matches.txt ]; then
+            echo "transient=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "transient=false" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo "## Actions Doctor report"
+            echo "- Failed workflow: \u0024{{ github.event.workflow_run.name }}"
+            echo "- Run: $RUN_ID"
+            echo "- Commit: \u0024{{ github.event.workflow_run.head_sha }}"
+            echo "- Branch: \u0024{{ github.event.workflow_run.head_branch }}"
+            echo ""
+            echo "### Failed jobs"
+            cat doctor-logs/failed-jobs.tsv
+            echo ""
+            echo "### Matching transient errors"
+            cat doctor-logs/transient-matches.txt
+          } > doctor-logs/report.md
+
+      - name: Retry transient failure once
+        if: steps.logs.outputs.transient == 'true' && github.event.workflow_run.run_attempt == 1
+        env:
+          GH_TOKEN: \u0024{{ github.token }}
+        run: gh run rerun "\u0024{{ github.event.workflow_run.id }}" --failed
+
+      - name: Open diagnostic issue for non-transient or repeated failure
+        if: steps.logs.outputs.transient == 'false' || github.event.workflow_run.run_attempt > 1
+        env:
+          GH_TOKEN: \u0024{{ github.token }}
+          GH_REPO: \u0024{{ github.repository }}
+          RUN_ID: \u0024{{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          title="Actions Doctor: Android CI failed (run $RUN_ID)"
+          if gh issue list --repo "$GH_REPO" --state open --search "$title in:title" --json number --jq 'length' | grep -q '[1-9]'; then
+            echo "An open diagnostic issue already exists."
+            exit 0
+          fi
+          {
+            cat doctor-logs/report.md
+            echo ""
+            echo "### Next step"
+            echo "Inspect the failed job logs. No application source, version, signing, or update settings were modified."
+            echo ""
+            echo "Workflow run: https://github.com/$GH_REPO/actions/runs/$RUN_ID"
+          } > doctor-logs/issue.md
+          gh issue create --repo "$GH_REPO" --title "$title" --body-file doctor-logs/issue.md
