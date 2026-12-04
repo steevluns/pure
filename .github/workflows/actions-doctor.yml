@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Lint workflow files
-        uses: rhysd/actionlint@v1
+        uses: rhysd/actionlint@v1.7.7
 
   diagnose-and-recover:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
