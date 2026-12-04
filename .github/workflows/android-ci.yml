@@ -108,11 +108,9 @@ jobs:
           chmod +x "$GRADLEW"
           "$GRADLEW" --no-daemon --stacktrace assembleDebug
 
-      - name: Report unsupported project
+      - name: Skip repository without an Android project
         if: steps.detect.outputs.type == 'unknown'
-        run: |
-          echo "::error::Could not identify an Android project. Expected gradlew/settings.gradle, pubspec.yaml, or package.json."
-          exit 1
+        run: echo "::notice::No Android project detected yet; CI is ready and will build when a supported project is added."
 
       - name: Collect build diagnostics
         if: failure()
