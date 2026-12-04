@@ -1,6 +1,5 @@
 package acr.browser.lightning.browser.tab
 
-import acr.browser.lightning.download.PendingDownload
 import acr.browser.lightning.ssl.SslCertificateInfo
 import acr.browser.lightning.ssl.SslState
 import android.content.Intent
@@ -203,12 +202,6 @@ interface TabModel {
     fun loadingProgress(): Flow<Int>
 
     // Lifecycle
-
-    /**
-     * Emits requests to download a file represented by [PendingDownload] that are triggered by the
-     * browser.
-     */
-    fun downloadRequests(): Flow<PendingDownload>
 
     /**
      * Emits requests to open the file chooser that are triggered by the browser.
