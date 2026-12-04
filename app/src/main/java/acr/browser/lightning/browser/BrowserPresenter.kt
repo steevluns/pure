@@ -8,7 +8,6 @@ import acr.browser.lightning.browser.keys.KeyCombo
 import acr.browser.lightning.browser.menu.MenuSelection
 import acr.browser.lightning.browser.notification.TabCountNotifier
 import acr.browser.lightning.browser.search.SearchBoxModel
-import acr.browser.lightning.browser.tab.DownloadPageInitializer
 import acr.browser.lightning.browser.tab.HistoryPageInitializer
 import acr.browser.lightning.browser.tab.HomePageInitializer
 import acr.browser.lightning.browser.tab.NoOpInitializer
@@ -27,12 +26,9 @@ import acr.browser.lightning.database.SearchSuggestion
 import acr.browser.lightning.database.WebPage
 import acr.browser.lightning.database.asFolder
 import acr.browser.lightning.database.bookmark.BookmarkRepository
-import acr.browser.lightning.database.downloads.DownloadEntry
-import acr.browser.lightning.database.downloads.DownloadsRepository
 import acr.browser.lightning.database.history.HistoryRepository
 import acr.browser.lightning.di.BrowserScope
 import acr.browser.lightning.di.IncognitoMode
-import acr.browser.lightning.download.PendingDownload
 import acr.browser.lightning.favicon.FaviconModel
 import acr.browser.lightning.html.bookmark.BookmarkPageFactory
 import acr.browser.lightning.html.history.HistoryPageFactory
@@ -45,7 +41,6 @@ import acr.browser.lightning.search.engine.search
 import acr.browser.lightning.ssl.SslState
 import acr.browser.lightning.theme.ThemeProvider
 import acr.browser.lightning.utils.isBookmarkUrl
-import acr.browser.lightning.utils.isDownloadsUrl
 import acr.browser.lightning.utils.isHistoryUrl
 import acr.browser.lightning.utils.isSpecialUrl
 import androidx.activity.result.ActivityResult
@@ -79,13 +74,11 @@ class BrowserPresenter @Inject constructor(
     private val model: BrowserContract.Model,
     private val navigator: BrowserContract.Navigator,
     private val bookmarkRepository: BookmarkRepository,
-    private val downloadsRepository: DownloadsRepository,
     private val historyRepository: HistoryRepository,
     private val historyRecord: HistoryRecord,
     private val bookmarkPageFactory: BookmarkPageFactory,
     private val homePageInitializer: HomePageInitializer,
     private val historyPageInitializer: HistoryPageInitializer,
-    private val downloadPageInitializer: DownloadPageInitializer,
     private val searchBoxModel: SearchBoxModel,
     private val searchEngineProvider: SearchEngineProvider,
     private val historyPageFactory: HistoryPageFactory,
@@ -312,11 +305,6 @@ class BrowserPresenter @Inject constructor(
                     browserUiEvent.option
                 )
 
-                is BrowserUiEvent.DownloadOptionClick -> onDownloadOptionClick(
-                    browserUiEvent.downloadEntry,
-                    browserUiEvent.optionClick
-                )
-
                 is BrowserUiEvent.FolderOptionClick -> onFolderOptionClick(
                     browserUiEvent.folder,
                     browserUiEvent.optionClick
@@ -501,13 +489,6 @@ class BrowserPresenter @Inject constructor(
                 )
             }
         }.launchIn(browserCoroutineScope)
-
-        tabJobs += browserCoroutineScope.launch {
-            tab.downloadRequests().collectLatest {
-                navigator.download(it)
-                showSnackbar(resourceProvider.stringResource(R.string.download_pending))
-            }
-        }
 
         tabJobs += browserCoroutineScope.launch {
             combine(
@@ -705,12 +686,6 @@ class BrowserPresenter @Inject constructor(
 
             MenuSelection.HISTORY -> createNewTabAndSelect(
                 tabInitializer = historyPageInitializer,
-                shouldSelect = true,
-                tabType = TabModel.Type.POP_UP
-            )
-
-            MenuSelection.DOWNLOADS -> createNewTabAndSelect(
-                tabInitializer = downloadPageInitializer,
                 shouldSelect = true,
                 tabType = TabModel.Type.POP_UP
             )
@@ -970,10 +945,6 @@ class BrowserPresenter @Inject constructor(
                     bookmarkPageFactory.buildPage()
                     currentTab?.reload()
                 }
-
-                currentUrl.isDownloadsUrl() ->
-                    currentTab?.loadFromInitializer(downloadPageInitializer)
-
                 currentUrl.isHistoryUrl() ->
                     currentTab?.loadFromInitializer(historyPageInitializer)
 
@@ -1355,27 +1326,6 @@ class BrowserPresenter @Inject constructor(
         }
     }
 
-    private suspend fun onDownloadOptionClick(
-        download: DownloadEntry,
-        option: BrowserContract.DownloadOptionEvent
-    ) {
-        onDialogDismissed()
-        when (option) {
-            BrowserContract.DownloadOptionEvent.DELETE -> {
-                downloadsRepository.deleteDownload(download.location)
-                if (currentTab?.url?.isDownloadsUrl() == true) {
-                    reload()
-                }
-            }
-
-            BrowserContract.DownloadOptionEvent.DELETE_ALL -> {
-                downloadsRepository.deleteAllDownloads()
-                if (currentTab?.url?.isDownloadsUrl() == true) {
-                    reload()
-                }
-            }
-        }
-    }
 
     private suspend fun onHistoryOptionClick(
         historyEntry: HistoryEntry,
@@ -1459,14 +1409,7 @@ class BrowserPresenter @Inject constructor(
                         }
                     }
                 }
-            } else if (pageUrl.isDownloadsUrl()) {
-                val download = downloadsRepository.findDownloadForUrl(url)
-                if (download != null) {
-                    state.updateSelf {
-                        copy(dialog = BrowserViewState.Dialogs.DownloadOptions(download))
-                    }
-                }
-            } else if (pageUrl.isHistoryUrl()) {
+            }            } else if (pageUrl.isHistoryUrl()) {
                 val entries = historyRepository.findHistoryEntriesContaining(url)
                 state.updateSelf {
                     copy(
@@ -1585,21 +1528,7 @@ class BrowserPresenter @Inject constructor(
             BrowserContract.ImageLongPressEvent.COPY_LINK -> {
                 longPress.targetUrl?.let(navigator::copyPageLink)
                 showSnackbar(resourceProvider.stringResource(R.string.message_link_copied))
-            }
-
-            BrowserContract.ImageLongPressEvent.DOWNLOAD -> {
-                navigator.download(
-                    PendingDownload(
-                        url = longPress.hitUrl.orEmpty(),
-                        userAgent = null,
-                        contentDisposition = null,
-                        mimeType = null,
-                        contentLength = 0
-                    )
-                )
-                showSnackbar(resourceProvider.stringResource(R.string.download_pending))
-            }
-        }
+            }        }
     }
 
     private fun onFileChooserResult(activityResult: ActivityResult) {
