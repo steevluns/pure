@@ -9,8 +9,6 @@ import acr.browser.lightning.concurrency.CoroutineDispatchers
 import acr.browser.lightning.concurrency.TabCoroutineScope
 import acr.browser.lightning.connectivity.ConnectivityProvider
 import acr.browser.lightning.constant.DESKTOP_USER_AGENT
-import acr.browser.lightning.download.PendingDownload
-import acr.browser.lightning.downloadmanager.DownloadsRepository
 import acr.browser.lightning.ids.ViewIdGenerator
 import acr.browser.lightning.pool.ObjectPool
 import acr.browser.lightning.preview.PreviewModel
@@ -103,7 +101,6 @@ class TabAdapter @AssistedInject constructor(
     private var originalUseWideViewPort: Boolean? = null
     private var originalLoadWithOverviewMode: Boolean? = null
     private var originalLayoutAlgorithm: android.webkit.WebSettings.LayoutAlgorithm? = null
-    private val downloadsShareFlow = MutableSharedFlow<PendingDownload>()
     private val focusSharedFlow = MutableSharedFlow<Unit>()
     private val showHideFlow = MutableSharedFlow<Boolean>()
 
@@ -114,19 +111,7 @@ class TabAdapter @AssistedInject constructor(
             tabWebViewClient.enablePopupConfirmation()
         }
         webViewClient = tabWebViewClient
-        webChromeClient = tabWebChromeClient
-        setDownloadListener { url, userAgent, contentDisposition, mimetype, contentLength ->
-            // Show file details and let the user either queue it without downloading,
-            // start the download immediately, or cancel.
-            DownloadsRepository.confirmAndStartDownload(
-                context = this@setup.context,
-                url = url,
-                userAgent = userAgent,
-                referer = this@setup.url,
-                mimeType = mimetype
-            )
-        }
-        id = this@TabAdapter.id
+        webChromeClient = tabWebChromeClient        id = this@TabAdapter.id
 
         setCompositeOnFocusChangeListener("focus_change") { _, hasFocus ->
             tabCoroutineScope.launch {
@@ -427,8 +412,6 @@ class TabAdapter @AssistedInject constructor(
         get() = progressStateFlow.value
 
     override fun loadingProgress(): Flow<Int> = progressStateFlow
-
-    override fun downloadRequests(): Flow<PendingDownload> = downloadsShareFlow
 
     override fun fileChooserRequests(): Flow<Intent> = tabWebChromeClient.fileChooserSharedFlow
 
