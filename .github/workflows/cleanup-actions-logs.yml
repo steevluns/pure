@@ -1,0 +1,65 @@
+name: Cleanup Actions Logs
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 0"
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: cleanup-actions-logs
+  cancel-in-progress: false
+
+jobs:
+  delete-old-logs:
+    name: Delete workflow logs only
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Delete logs from completed workflow runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          deleted=0
+          failed=0
+
+          while IFS= read -r run_id; do
+            [[ -z "$run_id" ]] && continue
+
+            # Keep this cleanup workflow's own logs.
+            if [[ "$run_id" == "$CURRENT_RUN_ID" ]]; then
+              continue
+            fi
+
+            if gh api --silent --method DELETE \
+              "repos/$GH_REPO/actions/runs/$run_id/logs"; then
+              echo "Deleted logs for workflow run: $run_id"
+              deleted=$((deleted + 1))
+            else
+              echo "::warning::Could not delete logs for workflow run: $run_id"
+              failed=$((failed + 1))
+            fi
+          done < <(
+            gh api --paginate "repos/$GH_REPO/actions/runs?per_page=100" \
+              --jq '.workflow_runs[] | select(.status == "completed") | .id'
+          )
+
+          {
+            echo "## Actions logs cleanup"
+            echo "- Completed runs processed: $((deleted + failed))"
+            echo "- Log sets deleted: $deleted"
+            echo "- Failed deletions: $failed"
+            echo "- Workflow runs, artifacts, and repository files were not deleted."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if (( failed > 0 )); then
+            exit 1
+          fi
