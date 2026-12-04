@@ -1,5 +1,6 @@
 package acr.browser.lightning.browser.tab
 
+import acr.browser.lightning.downloadmanager.AbdmDownloadBridge
 import acr.browser.lightning.browser.view.CustomGestureListener
 import acr.browser.lightning.browser.view.ToggleListener
 import acr.browser.lightning.browser.view.TouchListener
@@ -111,7 +112,13 @@ class TabAdapter @AssistedInject constructor(
             tabWebViewClient.enablePopupConfirmation()
         }
         webViewClient = tabWebViewClient
-        webChromeClient = tabWebChromeClient        id = this@TabAdapter.id
+        webChromeClient = tabWebChromeClient
+        // Forward WebView downloads to AB Download Manager's native "New download" screen.
+        setDownloadListener { url, _, _, _ ->
+            if (!url.isNullOrBlank()) {
+                AbdmDownloadBridge.openNewDownload(this, url)
+            }
+        }        id = this@TabAdapter.id
 
         setCompositeOnFocusChangeListener("focus_change") { _, hasFocus ->
             tabCoroutineScope.launch {
