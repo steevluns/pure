@@ -1,12 +1,15 @@
 name: Actions Doctor
 
+# Run only after another workflow finishes unsuccessfully.
+# Actions Doctor intentionally does not listen to push, pull_request, or schedule events.
 on:
-  push:
-    paths: [".github/workflows/**"]
-  pull_request:
-    paths: [".github/workflows/**"]
   workflow_run:
-    workflows: ["Android CI", "Build Android APK"]
+    workflows:
+      - "Android CI"
+      - "Build Android APK"
+      - "Extract Project ZIP"
+      - "Cleanup Actions Logs and Runs"
+      - "Reset repository completely"
     types: [completed]
 
 permissions:
@@ -15,91 +18,114 @@ permissions:
   issues: write
 
 concurrency:
-  group: actions-doctor-${{ github.event.workflow_run.id || github.run_id }}
+  group: actions-doctor-${{ github.event.workflow_run.id }}
   cancel-in-progress: false
 
 jobs:
-  validate-workflows:
-    if: github.event_name != 'workflow_run'
-    name: Validate GitHub Actions workflows
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Lint workflow files
-        uses: rhysd/actionlint@v1.7.7
-
-  diagnose-and-recover:
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
-    name: Diagnose and recover failed Android build
+  repair-failed-run:
+    if: github.event.workflow_run.conclusion == 'failure'
+    name: Diagnose and safely recover a failed workflow
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Collect failed job logs and classify known transient errors
-        id: logs
+      - name: Collect failed job logs and identify recoverable errors
+        id: diagnose
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p doctor-logs
           gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" > doctor-logs/jobs.json
-          jq -r '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv' doctor-logs/jobs.json > doctor-logs/failed-jobs.tsv
+
+          jq -r '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv' \
+            doctor-logs/jobs.json > doctor-logs/failed-jobs.tsv
+
+          if [[ ! -s doctor-logs/failed-jobs.tsv ]]; then
+            echo "No failed jobs were returned by the API."
+          fi
+
           while IFS=$'\t' read -r job_id job_name; do
-            [ -n "$job_id" ] || continue
+            [[ -n "${job_id:-}" ]] || continue
             safe_name=$(printf '%s' "$job_name" | tr -cs 'A-Za-z0-9._-' '_')
             if gh api "repos/$GH_REPO/actions/jobs/$job_id/logs" > "doctor-logs/$safe_name.zip"; then
               mkdir -p "doctor-logs/$safe_name"
               unzip -oq "doctor-logs/$safe_name.zip" -d "doctor-logs/$safe_name" || true
             fi
           done < doctor-logs/failed-jobs.tsv
-          grep -RihE "timed out|read timed out|connection reset|connection refused|ECONNRESET|ETIMEDOUT|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|TLS handshake timeout|Could not resolve host|Temporary failure in name resolution|remote host terminated the handshake" doctor-logs --include='*.txt' --include='*.log' > doctor-logs/transient-matches.txt || true
-          if [ -s doctor-logs/transient-matches.txt ]; then
-            echo "transient=true" >> "$GITHUB_OUTPUT"
+
+          # Only retry failures that are normally resolved by a clean runner/network attempt.
+          grep -RihE \
+            "timed out|read timed out|connection reset|connection refused|ECONNRESET|ETIMEDOUT|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|TLS handshake timeout|Could not resolve host|Temporary failure in name resolution|remote host terminated the handshake|Connection pool shut down|Received status code 5[0-9][0-9]" \
+            doctor-logs --include='*.txt' --include='*.log' > doctor-logs/recoverable-matches.txt || true
+
+          if [[ -s doctor-logs/recoverable-matches.txt ]]; then
+            echo "recoverable=true" >> "$GITHUB_OUTPUT"
           else
-            echo "transient=false" >> "$GITHUB_OUTPUT"
+            echo "recoverable=false" >> "$GITHUB_OUTPUT"
           fi
+
           {
             echo "## Actions Doctor report"
-            echo "- Failed workflow: ${{ github.event.workflow_run.name }}"
-            echo "- Run: $RUN_ID"
-            echo "- Commit: ${{ github.event.workflow_run.head_sha }}"
-            echo "- Branch: ${{ github.event.workflow_run.head_branch }}"
+            echo "- Failed workflow: $RUN_NAME"
+            echo "- Run: $RUN_ID (attempt $RUN_ATTEMPT)"
+            echo "- Branch: $HEAD_BRANCH"
+            echo "- Commit: $HEAD_SHA"
             echo ""
             echo "### Failed jobs"
-            cat doctor-logs/failed-jobs.tsv
+            if [[ -s doctor-logs/failed-jobs.tsv ]]; then
+              sed 's/^/- Job: /' doctor-logs/failed-jobs.tsv
+            else
+              echo "No failed job details were available."
+            fi
             echo ""
-            echo "### Known transient error matches"
-            cat doctor-logs/transient-matches.txt
+            echo "### Recoverable network/service errors"
+            if [[ -s doctor-logs/recoverable-matches.txt ]]; then
+              head -n 80 doctor-logs/recoverable-matches.txt
+            else
+              echo "No known transient error signature found."
+            fi
           } > doctor-logs/report.md
 
-      - name: Retry failed jobs once for a recognized transient error
-        if: steps.logs.outputs.transient == 'true' && github.event.workflow_run.run_attempt == 1
+      - name: Retry failed jobs once when the error is transient
+        if: steps.diagnose.outputs.recoverable == 'true' && github.event.workflow_run.run_attempt == 1
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: gh run rerun "${{ github.event.workflow_run.id }}" --failed
 
-      - name: Open diagnostic issue when no safe automatic recovery applies
-        if: steps.logs.outputs.transient == 'false' || github.event.workflow_run.run_attempt > 1
+      - name: Report errors that cannot be safely auto-repaired
+        if: steps.diagnose.outputs.recoverable == 'false' || github.event.workflow_run.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
         shell: bash
         run: |
           set -euo pipefail
-          title="Actions Doctor: Android build failed (run $RUN_ID)"
-          if gh issue list --repo "$GH_REPO" --state open --search "$title in:title" --json number --jq 'length' | grep '[1-9]' >/dev/null; then
+          title="Actions Doctor: $RUN_NAME failed (run $RUN_ID)"
+          existing=$(gh issue list --repo "$GH_REPO" --state open --search "$title in:title" --json number --jq 'length')
+          if [[ "$existing" != "0" ]]; then
             echo "An open diagnostic issue already exists."
             exit 0
           fi
+
           {
             cat doctor-logs/report.md
             echo ""
-            echo "### Safe recovery policy"
-            echo "Only recognized transient service/network failures are retried once. No source files, dependency versions, app versions, signing settings, or update behavior are changed automatically."
+            echo "### Recovery result"
+            echo "A safe automatic recovery was not available, or the one permitted retry also failed."
+            echo "No application source code, dependency versions, app version, signing configuration, or update behavior was modified."
+            echo "A human review is required for this error."
             echo ""
             echo "Workflow run: https://github.com/$GH_REPO/actions/runs/$RUN_ID"
           } > doctor-logs/issue.md
+
           gh issue create --repo "$GH_REPO" --title "$title" --body-file doctor-logs/issue.md
