@@ -17,7 +17,6 @@ package acr.browser.lightning.utils
 
 import acr.browser.lightning.constant.FILE
 import acr.browser.lightning.html.bookmark.BookmarkPageFactory
-import acr.browser.lightning.html.download.DownloadPageFactory
 import acr.browser.lightning.html.history.HistoryPageFactory
 import acr.browser.lightning.html.homepage.HomePageFactory
 import android.util.Patterns
@@ -83,7 +82,6 @@ fun String?.isSpecialUrl(): Boolean =
     this != null
         && this.startsWith(FILE)
         && (this.endsWith(BookmarkPageFactory.FILENAME)
-        || this.endsWith(DownloadPageFactory.FILENAME)
         || this.endsWith(HistoryPageFactory.FILENAME)
         || this.endsWith(HomePageFactory.FILENAME))
 
@@ -94,14 +92,6 @@ fun String?.isSpecialUrl(): Boolean =
  */
 fun String?.isBookmarkUrl(): Boolean =
     this != null && this.startsWith(FILE) && this.endsWith(BookmarkPageFactory.FILENAME)
-
-/**
- * Determines if the url is a url for the bookmark page.
- *
- * @return true if the url is a bookmark url, false otherwise.
- */
-fun String?.isDownloadsUrl(): Boolean =
-    this != null && this.startsWith(FILE) && this.endsWith(DownloadPageFactory.FILENAME)
 
 /**
  * Determines if the url is a url for the history page.
