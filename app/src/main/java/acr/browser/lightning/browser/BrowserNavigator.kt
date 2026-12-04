@@ -4,8 +4,6 @@ import acr.browser.lightning.IncognitoBrowserActivity
 import acr.browser.lightning.browser.cleanup.ExitCleanup
 import acr.browser.lightning.concurrency.AppCoroutineScope
 import acr.browser.lightning.di.IncognitoMode
-import acr.browser.lightning.download.FileDownloader
-import acr.browser.lightning.download.PendingDownload
 import acr.browser.lightning.extensions.copyToClipboard
 import acr.browser.lightning.log.Logger
 import acr.browser.lightning.settings.activity.SettingsActivity
@@ -30,7 +28,6 @@ class BrowserNavigator @Inject constructor(
     @IncognitoMode private val incognitoMode: Boolean,
     private val activityManager: ActivityManager,
     private val appCoroutineScope: AppCoroutineScope,
-    private val fileDownloader: FileDownloader,
     private val intentUtils: IntentUtils,
     private val shortcutGenerator: ShortcutGenerator,
 ) : BrowserContract.Navigator {
@@ -68,12 +65,6 @@ class BrowserNavigator @Inject constructor(
     override fun addToHomeScreen(url: String, title: String, favicon: Bitmap?): Boolean {
         logger.log(TAG, "Creating shortcut: $title $url")
         return shortcutGenerator.createShortcut(url, title, favicon)
-    }
-
-    override fun download(pendingDownload: PendingDownload) {
-        appCoroutineScope.launch {
-            fileDownloader.download(pendingDownload)
-        }
     }
 
     override fun backgroundBrowser() {
