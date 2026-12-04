@@ -14,7 +14,6 @@ import acr.browser.lightning.favicon.FaviconCleanup
 import acr.browser.lightning.html.ListPageReader
 import acr.browser.lightning.html.bookmark.BookmarkCleanup
 import acr.browser.lightning.html.bookmark.BookmarkPageReader
-import acr.browser.lightning.html.download.DownloadCleanup
 import acr.browser.lightning.html.history.HistoryCleanup
 import acr.browser.lightning.html.homepage.HomeCleanup
 import acr.browser.lightning.html.homepage.HomePageReader
@@ -31,7 +30,6 @@ import acr.browser.lightning.utils.FileUtils
 import acr.browser.lightning.utils.ThreadSafeFileProvider
 import android.app.ActivityManager
 import android.app.Application
-import android.app.DownloadManager
 import android.app.NotificationManager
 import android.content.ClipboardManager
 import android.content.Context
@@ -90,10 +88,6 @@ class AppModule {
     @Provides
     fun providesClipboardManager(application: Application) =
         application.getSystemService<ClipboardManager>()!!
-
-    @Provides
-    fun providesDownloadManager(application: Application) =
-        application.getSystemService<DownloadManager>()!!
 
     @Provides
     fun providesConnectivityManager(application: Application) =
@@ -239,11 +233,10 @@ class AppModule {
     fun providesCleanupList(
         faviconCleanup: FaviconCleanup,
         bookmarkCleanup: BookmarkCleanup,
-        downloadCleanup: DownloadCleanup,
         historyCleanup: HistoryCleanup,
         homeCleanup: HomeCleanup
     ): List<@JvmSuppressWildcards Cleanup.Action> =
-        listOf(faviconCleanup, bookmarkCleanup, downloadCleanup, historyCleanup, homeCleanup)
+        listOf(faviconCleanup, bookmarkCleanup, historyCleanup, homeCleanup)
 
     @Singleton
     @FilesDir
