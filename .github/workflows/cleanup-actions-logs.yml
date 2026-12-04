@@ -2,8 +2,6 @@ name: Cleanup Actions Logs and Runs
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 3 * * 0"
 
 permissions:
   actions: write
@@ -40,15 +38,11 @@ jobs:
 
           while IFS= read -r run_id; do
             [[ -z "$run_id" ]] && continue
-
-            # The current cleanup run must remain active until this job finishes.
             if [[ "$run_id" == "$CURRENT_RUN_ID" ]]; then
               skipped=$((skipped + 1))
               continue
             fi
-
-            if gh api --silent --method DELETE \
-              "repos/$GH_REPO/actions/runs/$run_id"; then
+            if gh api --silent --method DELETE "repos/$GH_REPO/actions/runs/$run_id"; then
               echo "Deleted workflow run and its logs/artifacts: $run_id"
               deleted=$((deleted + 1))
             else
