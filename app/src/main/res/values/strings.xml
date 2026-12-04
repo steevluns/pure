@@ -6,7 +6,6 @@
     <string name="action_share">Share</string>
     <string name="action_history">History</string>
     <string name="action_bookmarks">Bookmarks</string>
-    <string name="action_downloads">Downloads</string>
     <string name="action_add_bookmark">Add bookmark</string>
     <string name="action_copy">Copy link</string>
     <string name="action_forward">Forward</string>
@@ -17,8 +16,6 @@
     <string name="home">Homepage</string>
     <string name="fullscreen">Full-screen mode</string>
     <string name="java">Enable JavaScript</string>
-    <string name="download">Download location</string>
-    <string name="download_subfolder">Subfolder</string>
     <string name="settings_advanced">Advanced Settings</string>
     <string name="apache">Apache License 2.0</string>
     <string name="version">Application version</string>
@@ -44,7 +41,6 @@
     <string name="clear_cookies">Clear browser cookies</string>
     <string name="clear_history">Clear browser history</string>
     <string name="dialog_image">What would you like to do with this image?</string>
-    <string name="action_download">Download</string>
     <string name="action_open">Open</string>
     <string name="dialog_link">What would you like to do with this link?</string>
     <string name="dialog_title_share">Share this page</string>
@@ -58,13 +54,11 @@
     <string name="agent_custom">Custom</string>
     <string name="title_search_engine">Search engine</string>
     <string name="action_ok">OK</string>
-    <string name="dialog_download">Do you want to download this file? (%1$s)</string>
     <string name="unknown_size">Unknown size</string>
     <string name="action_cancel">Cancel</string>
     <string name="title_warning">Warning</string>
     <string name="dialog_adobe_not_installed">Adobe Flash Player was not detected.\nPlease install Flash Player.</string>
     <string name="title_user_agent">User agent</string>
-    <string name="title_download_location">Download location</string>
     <string name="title_custom_homepage">Custom homepage</string>
     <string name="action_webpage">Webpage</string>
     <string name="title_clear_history">Clear history</string>
@@ -89,14 +83,6 @@
     <string name="action_homepage">Default</string>
     <string name="action_back">Back</string>
     <string name="action_find">Find in page</string>
-    <string name="download_pending">Starting download\u2026</string>
-    <string name="cannot_download">Can only download \"http\" or \"https\" URLs.</string>
-    <string name="problem_download">Invalid URL encountered, cannot download</string>
-    <string name="problem_location_download">Cannot download to the specified location</string>
-    <string name="download_no_sdcard_dlg_title">No SD card</string>
-    <string name="download_no_sdcard_dlg_msg">USB storage is required to download the file.</string>
-    <string name="download_sdcard_busy_dlg_title">USB storage unavailable</string>
-    <string name="download_sdcard_busy_dlg_msg">The storage is busy. To allow downloads, touch \'Turn Off USB Storage\' in the notification.</string>
     <string name="incognito_cookies">Enable cookies in incognito mode</string>
     <string name="incognito_cookies_pie">Incognito mode runs in a separate process that is reset after each session. Incognito cookie preferences are now controlled by the regular cookie preferences.</string>
     <string name="action_manual">Manual</string>
@@ -302,13 +288,10 @@
     <string name="dialog_remove_bookmark">Remove bookmark</string>
     <string name="dialog_edit_bookmark">Edit bookmark</string>
     <string name="dialog_remove_from_history">Remove from history</string>
-    <string name="dialog_download_image">Download image</string>
     <string name="dialog_copy_link">Copy link</string>
     <string name="dialog_rename_folder">Rename folder</string>
     <string name="dialog_remove_folder">Remove folder</string>
     <string name="dialog_title_close_browser">Close browser</string>
-    <string name="dialog_delete_download">Delete download</string>
-    <string name="dialog_delete_all_downloads">Delete all downloads</string>
 
     <!-- Tools dialog -->
     <string name="dialog_tools_title">Page tools</string>
