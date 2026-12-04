@@ -13,10 +13,9 @@ plugins {
 }
 
 android {
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
-        buildToolsVersion = "36.0.0"
         minSdk = 24
         targetSdk = 37
         versionName = "3.0"
