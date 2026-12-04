@@ -47,6 +47,14 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Cache Android SDK platform and build tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-37.0
+            ${{ env.ANDROID_HOME }}/build-tools/37.0.0
+          key: ${{ runner.os }}-android-sdk-37-37.0.0
+
       - name: Install Android SDK packages
         run: sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
@@ -56,7 +64,7 @@ jobs:
       - name: Build release APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleLightningPlusRelease
+          ./gradlew --build-cache --parallel --daemon assembleLightningPlusRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
