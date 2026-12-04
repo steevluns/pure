@@ -1,0 +1,164 @@
+name: Android CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect-and-build:
+    name: Detect project and build Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project type
+        id: detect
+        shell: bash
+        run: |
+          if [[ -f pubspec.yaml ]]; then
+            echo "type=flutter" >> "$GITHUB_OUTPUT"
+          elif [[ -f gradlew || -f android/gradlew || -f settings.gradle || -f settings.gradle.kts ]]; then
+            echo "type=gradle" >> "$GITHUB_OUTPUT"
+          elif [[ -f package.json ]]; then
+            echo "type=javascript" >> "$GITHUB_OUTPUT"
+          else
+            echo "type=unknown" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Java
+        if: steps.detect.outputs.type != 'unknown'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        if: steps.detect.outputs.type == 'flutter'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Set up Node.js
+        if: steps.detect.outputs.type == 'javascript'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install JavaScript dependencies
+        if: steps.detect.outputs.type == 'javascript'
+        shell: bash
+        run: |
+          if [[ -f package-lock.json ]]; then
+            npm ci
+          elif [[ -f pnpm-lock.yaml ]]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+          elif [[ -f yarn.lock ]]; then
+            corepack enable
+            yarn install --frozen-lockfile
+          else
+            npm install
+          fi
+
+      - name: Prepare Expo Android project
+        if: steps.detect.outputs.type == 'javascript'
+        shell: bash
+        run: |
+          if node -e "process.exit(require('./package.json').dependencies?.expo || require('./package.json').devDependencies?.expo ? 0 : 1)"; then
+            if [[ ! -d android ]]; then
+              npx expo prebuild --platform android --no-install
+            fi
+          elif [[ ! -d android ]]; then
+            echo "::error::JavaScript project has no Android native folder and is not an Expo project."
+            exit 1
+          fi
+
+      - name: Build Flutter APK
+        if: steps.detect.outputs.type == 'flutter'
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter build apk --debug
+
+      - name: Build Gradle Android APK
+        if: steps.detect.outputs.type == 'gradle' || steps.detect.outputs.type == 'javascript'
+        shell: bash
+        run: |
+          if [[ -f gradlew ]]; then
+            GRADLEW=./gradlew
+          elif [[ -f android/gradlew ]]; then
+            cd android
+            GRADLEW=./gradlew
+          else
+            echo "::error::Gradle wrapper not found."
+            exit 1
+          fi
+          chmod +x "$GRADLEW"
+          "$GRADLEW" --no-daemon --stacktrace assembleDebug
+
+      - name: Report unsupported project
+        if: steps.detect.outputs.type == 'unknown'
+        run: |
+          echo "::error::Could not identify an Android project. Expected gradlew/settings.gradle, pubspec.yaml, or package.json."
+          exit 1
+
+      - name: Collect build diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p ci-diagnostics
+          {
+            echo "## Android CI diagnostics"
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Ref: $GITHUB_REF"
+            echo "- Detected type: ${{ steps.detect.outputs.type }}"
+            echo "- Commit: $GITHUB_SHA"
+            echo ""
+            echo "Review the failed step above for the complete compiler or Gradle error."
+          } | tee ci-diagnostics/summary.txt
+          find . -type f \( -name "*.log" -o -name "hs_err_pid*.log" \) -not -path "./.git/*" -print -exec cp --parents {} ci-diagnostics/ \; 2>/dev/null || true
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-${{ github.run_number }}
+          path: |
+            **/build/outputs/apk/**/*.apk
+            build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ci-diagnostics-${{ github.run_number }}
+          path: ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Build summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Android CI"
+            echo "- Project type: ${{ steps.detect.outputs.type || 'not detected' }}"
+            echo "- Result: ${{ job.status }}"
+            echo "- Automatic app-version changes: disabled"
+            echo "- Automatic source-code modifications: disabled"
+          } >> "$GITHUB_STEP_SUMMARY"
