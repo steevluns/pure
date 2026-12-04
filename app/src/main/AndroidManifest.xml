@@ -177,9 +177,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/filepaths" />
         </provider>
-        <activity android:name="acr.browser.lightning.downloadmanager.DownloadsActivity" android:exported="false" android:theme="@style/Theme.DarkTheme" />
-        <service android:name="acr.browser.lightning.downloadmanager.DownloadService"
-            android:exported="false" android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>
