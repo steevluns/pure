@@ -6,17 +6,16 @@ on:
   pull_request:
     paths: [".github/workflows/**"]
   workflow_run:
-    workflows: ["Android CI"]
+    workflows: ["Android CI", "Build Android APK"]
     types: [completed]
 
 permissions:
   contents: read
   actions: write
   issues: write
-  pull-requests: read
 
 concurrency:
-  group: actions-doctor-\u0024{{ github.event.workflow_run.id || github.run_id }}
+  group: actions-doctor-${{ github.event.workflow_run.id || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -31,27 +30,31 @@ jobs:
 
   diagnose-and-recover:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
-    name: Diagnose failed Android CI
+    name: Diagnose and recover failed Android build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Collect failed job logs
+      - name: Collect failed job logs and classify known transient errors
         id: logs
         env:
-          GH_TOKEN: \u0024{{ github.token }}
-          GH_REPO: \u0024{{ github.repository }}
-          RUN_ID: \u0024{{ github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p doctor-logs
           gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" > doctor-logs/jobs.json
           jq -r '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv' doctor-logs/jobs.json > doctor-logs/failed-jobs.tsv
           while IFS=$'\t' read -r job_id job_name; do
             [ -n "$job_id" ] || continue
             safe_name=$(printf '%s' "$job_name" | tr -cs 'A-Za-z0-9._-' '_')
-            gh api "repos/$GH_REPO/actions/jobs/$job_id/logs" > "doctor-logs/$safe_name.zip" || true
-            unzip -oq "doctor-logs/$safe_name.zip" -d "doctor-logs/$safe_name" || true
+            if gh api "repos/$GH_REPO/actions/jobs/$job_id/logs" > "doctor-logs/$safe_name.zip"; then
+              mkdir -p "doctor-logs/$safe_name"
+              unzip -oq "doctor-logs/$safe_name.zip" -d "doctor-logs/$safe_name" || true
+            fi
           done < doctor-logs/failed-jobs.tsv
-          grep -RihE "timed out|connection reset|ECONNRESET|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|TLS handshake timeout|Could not resolve host" doctor-logs --include='*.txt' --include='*.log' > doctor-logs/transient-matches.txt || true
+          grep -RihE "timed out|read timed out|connection reset|connection refused|ECONNRESET|ETIMEDOUT|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|TLS handshake timeout|Could not resolve host|Temporary failure in name resolution|remote host terminated the handshake" doctor-logs --include='*.txt' --include='*.log' > doctor-logs/transient-matches.txt || true
           if [ -s doctor-logs/transient-matches.txt ]; then
             echo "transient=true" >> "$GITHUB_OUTPUT"
           else
@@ -59,33 +62,34 @@ jobs:
           fi
           {
             echo "## Actions Doctor report"
-            echo "- Failed workflow: \u0024{{ github.event.workflow_run.name }}"
+            echo "- Failed workflow: ${{ github.event.workflow_run.name }}"
             echo "- Run: $RUN_ID"
-            echo "- Commit: \u0024{{ github.event.workflow_run.head_sha }}"
-            echo "- Branch: \u0024{{ github.event.workflow_run.head_branch }}"
+            echo "- Commit: ${{ github.event.workflow_run.head_sha }}"
+            echo "- Branch: ${{ github.event.workflow_run.head_branch }}"
             echo ""
             echo "### Failed jobs"
             cat doctor-logs/failed-jobs.tsv
             echo ""
-            echo "### Matching transient errors"
+            echo "### Known transient error matches"
             cat doctor-logs/transient-matches.txt
           } > doctor-logs/report.md
 
-      - name: Retry transient failure once
+      - name: Retry failed jobs once for a recognized transient error
         if: steps.logs.outputs.transient == 'true' && github.event.workflow_run.run_attempt == 1
         env:
-          GH_TOKEN: \u0024{{ github.token }}
-        run: gh run rerun "\u0024{{ github.event.workflow_run.id }}" --failed
+          GH_TOKEN: ${{ github.token }}
+        run: gh run rerun "${{ github.event.workflow_run.id }}" --failed
 
-      - name: Open diagnostic issue for non-transient or repeated failure
+      - name: Open diagnostic issue when no safe automatic recovery applies
         if: steps.logs.outputs.transient == 'false' || github.event.workflow_run.run_attempt > 1
         env:
-          GH_TOKEN: \u0024{{ github.token }}
-          GH_REPO: \u0024{{ github.repository }}
-          RUN_ID: \u0024{{ github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         shell: bash
         run: |
-          title="Actions Doctor: Android CI failed (run $RUN_ID)"
+          set -euo pipefail
+          title="Actions Doctor: Android build failed (run $RUN_ID)"
           if gh issue list --repo "$GH_REPO" --state open --search "$title in:title" --json number --jq 'length' | grep '[1-9]' >/dev/null; then
             echo "An open diagnostic issue already exists."
             exit 0
@@ -93,8 +97,8 @@ jobs:
           {
             cat doctor-logs/report.md
             echo ""
-            echo "### Next step"
-            echo "Inspect the failed job logs. No application source, version, signing, or update settings were modified."
+            echo "### Safe recovery policy"
+            echo "Only recognized transient service/network failures are retried once. No source files, dependency versions, app versions, signing settings, or update behavior are changed automatically."
             echo ""
             echo "Workflow run: https://github.com/$GH_REPO/actions/runs/$RUN_ID"
           } > doctor-logs/issue.md
