@@ -1409,7 +1409,7 @@ class BrowserPresenter @Inject constructor(
                         }
                     }
                 }
-            }            } else if (pageUrl.isHistoryUrl()) {
+            } else if (pageUrl.isHistoryUrl()) {
                 val entries = historyRepository.findHistoryEntriesContaining(url)
                 state.updateSelf {
                     copy(
