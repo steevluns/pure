@@ -7,7 +7,6 @@ import acr.browser.lightning.browser.BrowserViewState
 import acr.browser.lightning.browser.compose.sheets.BookmarkAddOrEditSheet
 import acr.browser.lightning.browser.compose.sheets.BookmarkFolderRenameSheet
 import acr.browser.lightning.browser.compose.sheets.CloseBrowserSheet
-import acr.browser.lightning.browser.compose.sheets.DownloadOptionsSheet
 import acr.browser.lightning.browser.compose.sheets.LocalFileBlockedSheet
 import acr.browser.lightning.browser.compose.sheets.LongPressBookmarkLinkSheet
 import acr.browser.lightning.browser.compose.sheets.LongPressFolderLinkSheet
@@ -51,15 +50,6 @@ fun BrowserDialogs(
             onClick = {
                 browserPresenter.onEvent(
                     BrowserUiEvent.CloseBrowser(dialog.selectedTab, it)
-                )
-            }
-        )
-
-        is BrowserViewState.Dialogs.DownloadOptions -> DownloadOptionsSheet(
-            presenter = browserPresenter,
-            onClick = {
-                browserPresenter.onEvent(
-                    BrowserUiEvent.DownloadOptionClick(dialog.downloadOptionsDialog, it)
                 )
             }
         )
