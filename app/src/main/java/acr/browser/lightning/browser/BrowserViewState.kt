@@ -5,7 +5,6 @@ import acr.browser.lightning.browser.tab.TabViewState
 import acr.browser.lightning.browser.view.LongPress
 import acr.browser.lightning.database.Bookmark
 import acr.browser.lightning.database.HistoryEntry
-import acr.browser.lightning.database.downloads.DownloadEntry
 import acr.browser.lightning.ssl.SslCertificateInfo
 import acr.browser.lightning.ssl.SslState
 import androidx.compose.runtime.getValue
@@ -149,7 +148,6 @@ data class BrowserViewState(
 
         data class FolderOptions(val folderOptionsDialog: Bookmark.Folder) : Dialogs
         data class EditFolder(val title: String) : Dialogs
-        data class DownloadOptions(val downloadOptionsDialog: DownloadEntry) : Dialogs
         data class HistoryOptions(val historyOptionsDialog: HistoryEntry) : Dialogs
         data class LinkLongPress(val linkLongPressDialog: LongPress) : Dialogs
         data class ImageLongPress(val imageLongPressDialog: LongPress) : Dialogs
