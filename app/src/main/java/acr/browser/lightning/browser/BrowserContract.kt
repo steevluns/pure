@@ -2,7 +2,6 @@ package acr.browser.lightning.browser
 
 import acr.browser.lightning.browser.tab.TabInitializer
 import acr.browser.lightning.browser.tab.TabModel
-import acr.browser.lightning.download.PendingDownload
 import android.content.Intent
 import android.graphics.Bitmap
 import kotlinx.coroutines.flow.Flow
@@ -137,11 +136,6 @@ interface BrowserContract {
         fun addToHomeScreen(url: String, title: String, favicon: Bitmap?): Boolean
 
         /**
-         * Download the file provided by the [pendingDownload].
-         */
-        fun download(pendingDownload: PendingDownload)
-
-        /**
          * Move the browser to the background without terminating the session.
          */
         fun backgroundBrowser()
@@ -187,14 +181,6 @@ interface BrowserContract {
     }
 
     /**
-     * The options for the download menu dialog.
-     */
-    enum class DownloadOptionEvent {
-        DELETE,
-        DELETE_ALL
-    }
-
-    /**
      * The options for the folder menu dialog.
      */
     enum class FolderOptionEvent {
@@ -221,8 +207,7 @@ interface BrowserContract {
         BACKGROUND_TAB,
         INCOGNITO_TAB,
         SHARE,
-        COPY_LINK,
-        DOWNLOAD
+        COPY_LINK
     }
 
     /**
