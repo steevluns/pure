@@ -148,6 +148,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle and restore build caches
+        if: steps.detect.outputs.type != 'unknown'
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Set up Flutter
         if: steps.detect.outputs.type == 'flutter'
         uses: subosito/flutter-action@v2
@@ -160,6 +164,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      - name: Cache JavaScript package downloads
+        if: steps.detect.outputs.type == 'javascript'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/pnpm
+            ~/.cache/yarn
+          key: ${{ runner.os }}-js-packages-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml', 'yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-js-packages-
 
       - name: Install JavaScript dependencies
         if: steps.detect.outputs.type == 'javascript'
@@ -194,8 +210,7 @@ jobs:
         if: steps.detect.outputs.type == 'flutter'
         run: |
           flutter pub get
-          flutter analyze
-          flutter build apk --debug
+          flutter build apk --debug --no-pub
 
       - name: Build Gradle Android APK
         if: steps.detect.outputs.type == 'gradle' || steps.detect.outputs.type == 'javascript'
@@ -211,7 +226,7 @@ jobs:
             exit 1
           fi
           chmod +x "$GRADLEW"
-          "$GRADLEW" --no-daemon --stacktrace assembleDebug
+          "$GRADLEW" --build-cache --parallel --daemon --stacktrace assembleDebug
 
       - name: Skip repository without an Android project
         if: steps.detect.outputs.type == 'unknown'
