@@ -4,14 +4,115 @@ on:
   workflow_dispatch:
   push:
     branches: ["**"]
-    paths-ignore:
-      - ".github/workflows/**"
+    paths:
+      - "**/*.gradle"
+      - "**/*.gradle.kts"
+      - "**/gradle.properties"
+      - "**/gradlew"
+      - "**/*.java"
+      - "**/*.kt"
+      - "**/*.kts"
+      - "**/*.xml"
+      - "**/*.dart"
+      - "**/*.js"
+      - "**/*.jsx"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.json"
+      - "**/*.yaml"
+      - "**/*.yml"
+      - "**/*.properties"
+      - "**/*.toml"
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.jpeg"
+      - "**/*.webp"
+      - "**/*.svg"
+      - "**/*.arb"
+      - "**/*.html"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.sh"
+      - "pubspec.lock"
+      - "pubspec.yaml"
+      - "package-lock.json"
+      - "pnpm-lock.yaml"
+      - "yarn.lock"
+      - "package.json"
+      - "app.json"
+      - "app.config.js"
+      - "app.config.ts"
+      - "eas.json"
+      - "gradle/**"
+      - "android/**"
+      - "ios/**"
+      - "lib/**"
+      - "src/**"
+      - "app/**"
+      - "assets/**"
+      - "res/**"
+      - "resources/**"
+      - "build.gradle"
+      - "build.gradle.kts"
+      - "settings.gradle"
+      - "settings.gradle.kts"
   pull_request:
-    paths-ignore:
-      - ".github/workflows/**"
+    paths:
+      - "**/*.gradle"
+      - "**/*.gradle.kts"
+      - "**/gradle.properties"
+      - "**/gradlew"
+      - "**/*.java"
+      - "**/*.kt"
+      - "**/*.kts"
+      - "**/*.xml"
+      - "**/*.dart"
+      - "**/*.js"
+      - "**/*.jsx"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.json"
+      - "**/*.yaml"
+      - "**/*.yml"
+      - "**/*.properties"
+      - "**/*.toml"
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.jpeg"
+      - "**/*.webp"
+      - "**/*.svg"
+      - "**/*.arb"
+      - "**/*.html"
+      - "**/*.css"
+      - "**/*.scss"
+      - "**/*.sh"
+      - "pubspec.lock"
+      - "pubspec.yaml"
+      - "package-lock.json"
+      - "pnpm-lock.yaml"
+      - "yarn.lock"
+      - "package.json"
+      - "app.json"
+      - "app.config.js"
+      - "app.config.ts"
+      - "eas.json"
+      - "gradle/**"
+      - "android/**"
+      - "ios/**"
+      - "lib/**"
+      - "src/**"
+      - "app/**"
+      - "assets/**"
+      - "res/**"
+      - "resources/**"
+      - "build.gradle"
+      - "build.gradle.kts"
+      - "settings.gradle"
+      - "settings.gradle.kts"
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: android-ci-${{ github.workflow }}-${{ github.ref }}
@@ -114,7 +215,7 @@ jobs:
 
       - name: Skip repository without an Android project
         if: steps.detect.outputs.type == 'unknown'
-        run: echo "::notice::No Android project detected yet; CI is ready and will build when a supported project is added."
+        run: echo "::notice::No Android project detected."
 
       - name: Collect build diagnostics
         if: failure()
@@ -163,3 +264,36 @@ jobs:
             echo "- Automatic app-version changes: disabled"
             echo "- Automatic source-code modifications: disabled"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  actions-doctor:
+    name: Actions Doctor (failure only)
+    needs: detect-and-build
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Diagnose failed build and create one issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run view "$RUN_ID" --repo "$GH_REPO" --log-failed > failed-run.log || true
+          title="Actions Doctor: Android CI failed (run $RUN_ID)"
+          existing=$(gh issue list --repo "$GH_REPO" --state open --search "$title in:title" --json number --jq 'length')
+          if [[ "$existing" == "0" ]]; then
+            {
+              echo "Android CI failed. Actions Doctor collected the failed-step logs."
+              echo ""
+              echo "- Run: https://github.com/$GH_REPO/actions/runs/$RUN_ID"
+              echo "- Commit: $GITHUB_SHA"
+              echo ""
+              echo "No application code, dependency versions, app version, signing configuration, or update behavior was modified."
+              echo ""
+              echo "### Failed log excerpt"
+              tail -n 160 failed-run.log
+            } > doctor-issue.md
+            gh issue create --repo "$GH_REPO" --title "$title" --body-file doctor-issue.md
+          fi
