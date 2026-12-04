@@ -13,11 +13,10 @@ plugins {
 }
 
 android {
-    compileSdk = 37
-    compileSdkMinor = 2
+    compileSdk = 36
 
     defaultConfig {
-        buildToolsVersion = "37.0.0"
+        buildToolsVersion = "36.0.0"
         minSdk = 24
         targetSdk = 37
         versionName = "3.0"
@@ -33,7 +32,6 @@ android {
     }
 
     androidResources {
-        // Keep only Arabic and English strings (default) from the app and its libraries.
         localeFilters.addAll(listOf("ar", "en"))
     }
 
@@ -176,7 +174,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     compileOnly("javax.annotation:jsr250-api:1.0")
-
 
     testImplementation("app.cash.turbine:turbine:1.2.1")
     testImplementation("junit:junit:4.13.2")
