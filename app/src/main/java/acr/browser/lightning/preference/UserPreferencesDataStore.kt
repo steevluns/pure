@@ -151,15 +151,6 @@ class UserPreferencesDataStore @Inject constructor(
     )
 
     /**
-     * The folder into which files will be downloaded.
-     */
-    val downloadDirectory: NonNullPreferenceStore<String> = NonNullPreferenceStore(
-        key = stringPreferencesKey(DOWNLOAD_DIRECTORY),
-        dataStore = dataStore,
-        defaultValue = ""
-    )
-
-    /**
      * True if the browser should hide the navigation bar when scrolling, false if it should be
      * immobile.
      */
@@ -535,7 +526,6 @@ private const val BLOCK_VIDEOS = "block_videos"
     private const val BLOCK_IMAGES = "blockimages"
 private const val CLEAR_CACHE_EXIT = "cache"
 private const val COOKIES = "cookies"
-private const val DOWNLOAD_DIRECTORY = "downloadDirectory"
 private const val FULL_SCREEN = "fullscreen"
 private const val HIDE_STATUS_BAR = "hidestatus"
 private const val HOMEPAGE = "home"
