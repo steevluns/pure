@@ -10,12 +10,8 @@ import acr.browser.lightning.database.allowlist.AdBlockAllowListDatabase
 import acr.browser.lightning.database.allowlist.AdBlockAllowListRepository
 import acr.browser.lightning.database.bookmark.BookmarkDatabase
 import acr.browser.lightning.database.bookmark.BookmarkRepository
-import acr.browser.lightning.database.downloads.DownloadsDatabase
-import acr.browser.lightning.database.downloads.DownloadsRepository
 import acr.browser.lightning.database.history.HistoryDatabase
 import acr.browser.lightning.database.history.HistoryRepository
-import acr.browser.lightning.download.DelegatingFileDownloader
-import acr.browser.lightning.download.FileDownloader
 import acr.browser.lightning.resources.DefaultNumberFormatter
 import acr.browser.lightning.resources.DefaultResourceProvider
 import acr.browser.lightning.resources.NumberFormatter
@@ -43,9 +39,6 @@ interface AppBindsModule {
     fun bindsBookmarkModel(bookmarkDatabase: BookmarkDatabase): BookmarkRepository
 
     @Binds
-    fun bindsDownloadsModel(downloadsDatabase: DownloadsDatabase): DownloadsRepository
-
-    @Binds
     fun bindsHistoryModel(historyDatabase: HistoryDatabase): HistoryRepository
 
     @Binds
@@ -71,9 +64,6 @@ interface AppBindsModule {
 
     @Binds
     fun bindsNumberFormatter(defaultNumberFormatter: DefaultNumberFormatter): NumberFormatter
-
-    @Binds
-    fun bindsFileDownloader(delegatingFileDownloader: DelegatingFileDownloader): FileDownloader
 
     @Binds
     fun bindsUserAgentProvider(defaultUserAgentProvider: DefaultUserAgentProvider): UserAgentProvider
