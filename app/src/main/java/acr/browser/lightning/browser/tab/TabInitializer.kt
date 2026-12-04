@@ -4,7 +4,6 @@ import acr.browser.lightning.R
 import acr.browser.lightning.extensions.resizeAndShow
 import acr.browser.lightning.html.HtmlPageFactory
 import acr.browser.lightning.html.bookmark.BookmarkPageFactory
-import acr.browser.lightning.html.download.DownloadPageFactory
 import acr.browser.lightning.html.history.HistoryPageFactory
 import acr.browser.lightning.html.homepage.HomePageFactory
 import android.app.Activity
@@ -73,14 +72,6 @@ class StartPageInitializer @Inject constructor(
 class BookmarkPageInitializer @Inject constructor(
     bookmarkPageFactory: BookmarkPageFactory
 ) : HtmlPageFactoryInitializer(bookmarkPageFactory)
-
-/**
- * An initializer that displays the download page.
- */
-@Reusable
-class DownloadPageInitializer @Inject constructor(
-    downloadPageFactory: DownloadPageFactory
-) : HtmlPageFactoryInitializer(downloadPageFactory)
 
 /**
  * An initializer that displays the history page.
