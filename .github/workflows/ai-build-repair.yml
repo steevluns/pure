@@ -21,10 +21,25 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      patch_ready: ${{ steps.check-key.outputs.available }}
     permissions:
       actions: read
       contents: read
     steps:
+      - name: Check API key availability
+        id: check-key
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        shell: bash
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::AI repair is disabled until OPENAI_API_KEY is added to this repository's Actions secrets."
+          fi
+
       - name: Check out failed commit
         uses: actions/checkout@v4
         with:
@@ -57,15 +72,12 @@ jobs:
           PY
 
       - name: Generate a minimal AI repair patch
+        if: steps.check-key.outputs.available == 'true'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           FAILURE_RUN: ${{ github.event.workflow_run.id }}
         shell: bash
         run: |
-          if [ -z "$OPENAI_API_KEY" ]; then
-            echo "::error::Add OPENAI_API_KEY in repository Settings > Secrets and variables > Actions."
-            exit 1
-          fi
           python3 - <<'PY'
           import json, os, pathlib, urllib.request
           log = pathlib.Path("repair-input/failure.log").read_text()
@@ -117,6 +129,7 @@ jobs:
           PY
 
       - name: Upload proposed patch
+        if: steps.check-key.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ai-repair-patch
@@ -126,6 +139,7 @@ jobs:
 
   validate-repair:
     needs: propose-repair
+    if: needs.propose-repair.outputs.patch_ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -205,6 +219,7 @@ jobs:
 
   propose-pull-request:
     needs: validate-repair
+    if: needs.validate-repair.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
