@@ -126,11 +126,11 @@ class UrlHandler @Inject constructor(
                 try {
                     activity.startActivity(intent)
                 } catch (e: Exception) {
-                    logger.log(TAG, "Cannot open downloaded file: $url")
+                    logger.log(TAG, "Cannot open local file: $url")
                 }
 
             } else {
-                activity.snackbar(R.string.message_open_download_fail)
+                activity.snackbar(R.string.message_open_file_fail)
             }
             return true
         }
