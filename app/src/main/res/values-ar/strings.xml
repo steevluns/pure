@@ -8,7 +8,6 @@
     <string name="home">الصفحة الرئيسية</string>
     <string name="fullscreen">وضع ملء الشاشة</string>
     <string name="java">تفعيل الجافا</string>
-    <string name="download">مسار التحميلات</string>
     <string name="settings_advanced">الإعدادات المتقدمة</string>
     <string name="apache"> ترخيص اباتشي 2.0</string>
     <string name="version">إصدار التطبيق</string>
@@ -30,7 +29,6 @@
     <string name="clear_cookies">مسح ملفات تعريف الارتباط</string>
     <string name="clear_history">Clear Browser History</string>
     <string name="dialog_image">ماذا تريد أن تفعل مع هذه الصورة؟</string>
-    <string name="action_download">تحميل</string>
     <string name="action_open">فتح</string>
     <string name="dialog_link">ماذا تريد أن تفعل مع هذا الرابط؟</string>
     <string name="dialog_title_share">مشاركة هذه الصفحة</string>
@@ -43,12 +41,10 @@
     <string name="agent_custom">مخصص</string>
     <string name="title_search_engine">محرك البحث</string>
     <string name="action_ok">حسنا</string>
-    <string name="dialog_download">هل ترغب في تحميل هذا الملف؟ %1$s</string>
     <string name="action_cancel">إلغاء</string>
     <string name="title_warning">تحذير</string>
     <string name="dialog_adobe_not_installed">لم يتم العثور على مشغل الفلاش يرجى تثبيته من المتجر.</string>
     <string name="title_user_agent">وكيل المستخدم</string>
-    <string name="title_download_location">مسار التحميلات</string>
     <string name="title_custom_homepage">صفحة رئيسية مخصصة</string>
     <string name="action_webpage">صفحة ويب</string>
     <string name="title_clear_history">مسح السجل</string>
