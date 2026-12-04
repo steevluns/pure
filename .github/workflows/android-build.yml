@@ -3,10 +3,27 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-    paths-ignore:
-      - ".github/workflows/**"
+    branches: ["main"]
+    paths:
+      - "**/*.gradle"
+      - "**/*.gradle.kts"
+      - "**/gradle.properties"
+      - "**/gradlew"
+      - "**/*.java"
+      - "**/*.kt"
+      - "**/*.xml"
+      - "**/*.json"
+      - "**/*.properties"
+      - "**/*.toml"
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.webp"
+      - "gradle/**"
+      - "app/**"
+      - "build.gradle"
+      - "build.gradle.kts"
+      - "settings.gradle"
+      - "settings.gradle.kts"
 
 permissions:
   contents: read
@@ -23,7 +40,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
