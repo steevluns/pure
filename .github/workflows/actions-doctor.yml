@@ -86,7 +86,7 @@ jobs:
         shell: bash
         run: |
           title="Actions Doctor: Android CI failed (run $RUN_ID)"
-          if gh issue list --repo "$GH_REPO" --state open --search "$title in:title" --json number --jq 'length' | grep -q '[1-9]'; then
+          if gh issue list --repo "$GH_REPO" --state open --search "$title in:title" --json number --jq 'length' | grep '[1-9]' >/dev/null; then
             echo "An open diagnostic issue already exists."
             exit 0
           fi
