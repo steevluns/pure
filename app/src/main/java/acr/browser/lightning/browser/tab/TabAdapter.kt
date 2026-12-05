@@ -111,7 +111,7 @@ class TabAdapter @AssistedInject constructor(
             tabWebViewClient.enablePopupConfirmation()
         }
         webViewClient = tabWebViewClient
-        webChromeClient = tabWebChromeClient        id = this@TabAdapter.id
+        webChromeClient = tabWebChromeClient
 
         setCompositeOnFocusChangeListener("focus_change") { _, hasFocus ->
             tabCoroutineScope.launch {
