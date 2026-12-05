@@ -113,57 +113,6 @@ class GeneralSettingsScreen @Inject constructor(
                 )
             ),
             ClickableState(
-                title = resourceProvider.stringResource(R.string.download),
-                summary = {
-                    "${FileUtils.DEFAULT_DOWNLOAD_PATH}/${userPreferencesDataStore.downloadDirectory.get()}"
-                },
-                onClick = ClickableOnClick.ItemSelector(
-                    produceState = {
-                        SettingsBottomSheetChooserState(
-                            title = resourceProvider.stringResource(R.string.download),
-                            values = listOf(
-                                SettingsBottomSheetChooserState.ChooserEntry(
-                                    resourceProvider.stringResource(R.string.folder_default)
-                                ),
-                                SettingsBottomSheetChooserState.ChooserEntry(
-                                    resourceProvider.stringResource(R.string.folder_custom)
-                                )
-                            ),
-                            selected = if (userPreferencesDataStore.downloadDirectory.get()
-                                    .isEmpty()
-                            ) {
-                                0
-                            } else {
-                                1
-                            }
-                        )
-                    },
-                    onSelected = { index ->
-                        when (index) {
-                            0 -> ClickableOnClick.Action {
-                                userPreferencesDataStore.downloadDirectory.set("")
-                            }
-
-                            else -> ClickableOnClick.Input(
-                                produceState = {
-                                    SettingsBottomSheetInputState(
-                                        title = resourceProvider.stringResource(R.string.download),
-                                        subtitle = "${FileUtils.DEFAULT_DOWNLOAD_PATH}/",
-                                        hint = resourceProvider.stringResource(R.string.download_subfolder),
-                                        currentValue = userPreferencesDataStore.downloadDirectory.get()
-                                    )
-                                },
-                                onValueUpdated = {
-                                    ClickableOnClick.Action {
-                                        userPreferencesDataStore.downloadDirectory.set(it.trim())
-                                    }
-                                }
-                            )
-                        }
-                    },
-                )
-            ),
-            ClickableState(
                 title = resourceProvider.stringResource(R.string.home),
                 summary = {
                     resourceProvider.homePageUrlToDisplayTitle(userPreferencesDataStore.homepage.get())
