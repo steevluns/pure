@@ -181,7 +181,6 @@ fun TabsBottomSheet(
             presenter.onEvent(BrowserUiEvent.TabScroll)
         }
     }
-    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showBottomSheet by remember { mutableStateOf(browserViewState.openTabs) }
     if (showBottomSheet != browserViewState.openTabs) {
@@ -271,17 +270,6 @@ fun TabsBottomSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_action_plus),
                     contentDescription = "New tab"
-                )
-            }
-            IconButton(
-                onClick = {
-                    context.startActivity(Intent(context, DownloadsActivity::class.java))
-                }
-            ) {
-                Text(
-                    text = "↓",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleLarge
                 )
             }
         }
