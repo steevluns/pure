@@ -16,16 +16,21 @@ import acr.browser.lightning.ssl.SslCertificateInfo
 import acr.browser.lightning.ssl.SslState
 import acr.browser.lightning.useragent.UserAgentProvider
 import android.annotation.SuppressLint
+import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
+import android.os.Environment
 import android.os.Bundle
 import android.os.Message
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.webkit.CookieManager
+import android.webkit.URLUtil
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.core.graphics.createBitmap
@@ -112,6 +117,31 @@ class TabAdapter @AssistedInject constructor(
         }
         webViewClient = tabWebViewClient
         webChromeClient = tabWebChromeClient
+        setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            runCatching {
+                val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                val request = DownloadManager.Request(Uri.parse(url)).apply {
+                    setTitle(URLUtil.guessFileName(url, contentDisposition, mimeType))
+                    setDescription(url)
+                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setDestinationInExternalPublicDir(
+                        Environment.DIRECTORY_DOWNLOADS,
+                        URLUtil.guessFileName(url, contentDisposition, mimeType)
+                    )
+                    setAllowedOverMetered(true)
+                    setAllowedOverRoaming(true)
+                    if (!mimeType.isNullOrBlank()) setMimeType(mimeType)
+                    if (!userAgent.isNullOrBlank()) addRequestHeader("User-Agent", userAgent)
+                    CookieManager.getInstance().getCookie(url)?.let {
+                        addRequestHeader("Cookie", it)
+                    }
+                }
+                downloadManager.enqueue(request)
+                android.widget.Toast.makeText(context, "بدأ التنزيل", android.widget.Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                android.widget.Toast.makeText(context, "تعذر بدء التنزيل: ${it.localizedMessage ?: "خطأ غير معروف"}", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
 
         setCompositeOnFocusChangeListener("focus_change") { _, hasFocus ->
             tabCoroutineScope.launch {
