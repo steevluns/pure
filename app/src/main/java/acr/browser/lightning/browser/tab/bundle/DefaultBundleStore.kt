@@ -9,7 +9,6 @@ import acr.browser.lightning.browser.tab.HomePageInitializer
 import acr.browser.lightning.browser.tab.TabModel
 import acr.browser.lightning.browser.tab.bundle.storage.BundleWriter
 import acr.browser.lightning.utils.isBookmarkUrl
-import acr.browser.lightning.utils.isDownloadsUrl
 import acr.browser.lightning.utils.isHistoryUrl
 import acr.browser.lightning.utils.isSpecialUrl
 import acr.browser.lightning.utils.isStartPageUrl
@@ -65,7 +64,6 @@ class DefaultBundleStore @Inject constructor(
             val delegate = bundle.getString(URL_KEY)?.let { url ->
                 when {
                     url.isBookmarkUrl() -> bookmarkPageInitializer
-                    url.isDownloadsUrl() -> UrlInitializer(url)
                     url.isStartPageUrl() -> homePageInitializer
                     url.isHistoryUrl() -> historyPageInitializer
                     else -> homePageInitializer
