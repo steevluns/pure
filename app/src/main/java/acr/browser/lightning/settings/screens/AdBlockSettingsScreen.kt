@@ -107,7 +107,7 @@ class AdBlockSettingsScreen @Inject constructor(
                                                     HostsSourcePreference.DEFAULT
                                                 )
                                                 SettingsSnackBarState(
-                                                    resourceProvider.stringResource(R.string.problem_download)
+                                                    resourceProvider.stringResource(R.string.ad_block_load_failure)
                                                 )
                                             }
                                         } else {
