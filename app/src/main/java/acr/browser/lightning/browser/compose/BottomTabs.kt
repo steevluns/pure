@@ -10,6 +10,8 @@ import acr.browser.lightning.browser.tab.TabModel
 import acr.browser.lightning.compose.imeInsetsPadding
 import acr.browser.lightning.preview.TopCropTransformation
 import acr.browser.lightning.search.SuggestionsModel
+import android.app.DownloadManager
+import android.content.Intent
 import android.widget.FrameLayout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -160,6 +162,25 @@ fun BottomTabNavigationBar(
                     onClick = { presenter.onEvent(BrowserUiEvent.StarClick) }
                 ) {
                     BookmarkIcon(browserViewState.isBookmarked)
+                }
+                IconButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+                        }.onFailure {
+                            android.widget.Toast.makeText(
+                                context,
+                                "تعذر فتح مدير التنزيلات",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                ) {
+                    Text(
+                        text = "↓",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleLarge
+                    )
                 }
                 BrowserOverflowMenu(presenter, browserViewState)
             }
