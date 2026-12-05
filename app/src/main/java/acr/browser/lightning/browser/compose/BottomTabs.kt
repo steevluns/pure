@@ -2,8 +2,6 @@ package acr.browser.lightning.browser.compose
 
 import acr.browser.lightning.BrowserUiEvent
 import acr.browser.lightning.browser.BrowserContract
-import acr.browser.lightning.downloadmanager.DownloadsActivity
-import android.content.Intent
 import acr.browser.lightning.R
 import acr.browser.lightning.browser.BrowserComposeState
 import acr.browser.lightning.browser.BrowserPresenter
@@ -162,17 +160,6 @@ fun BottomTabNavigationBar(
                     onClick = { presenter.onEvent(BrowserUiEvent.StarClick) }
                 ) {
                     BookmarkIcon(browserViewState.isBookmarked)
-                }
-                IconButton(
-                    onClick = {
-                        context.startActivity(Intent(context, DownloadsActivity::class.java))
-                    }
-                ) {
-                    Text(
-                        text = "↓",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleLarge
-                    )
                 }
                 BrowserOverflowMenu(presenter, browserViewState)
             }
