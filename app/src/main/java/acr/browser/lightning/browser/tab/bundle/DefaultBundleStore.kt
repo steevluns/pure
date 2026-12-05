@@ -3,7 +3,6 @@ package acr.browser.lightning.browser.tab.bundle
 import acr.browser.lightning.R
 import acr.browser.lightning.browser.tab.BookmarkPageInitializer
 import acr.browser.lightning.browser.tab.BundleInitializer
-import acr.browser.lightning.browser.tab.DownloadPageInitializer
 import acr.browser.lightning.browser.tab.FreezableInitializer
 import acr.browser.lightning.browser.tab.HistoryPageInitializer
 import acr.browser.lightning.browser.tab.HomePageInitializer
@@ -25,7 +24,6 @@ class DefaultBundleStore @Inject constructor(
     private val application: Application,
     private val bookmarkPageInitializer: BookmarkPageInitializer,
     private val homePageInitializer: HomePageInitializer,
-    private val downloadPageInitializer: DownloadPageInitializer,
     private val historyPageInitializer: HistoryPageInitializer,
     bundleWriterFactory: BundleWriter.Factory,
 ) : BundleStore {
@@ -67,7 +65,7 @@ class DefaultBundleStore @Inject constructor(
             val delegate = bundle.getString(URL_KEY)?.let { url ->
                 when {
                     url.isBookmarkUrl() -> bookmarkPageInitializer
-                    url.isDownloadsUrl() -> downloadPageInitializer
+                    url.isDownloadsUrl() -> UrlInitializer(url)
                     url.isStartPageUrl() -> homePageInitializer
                     url.isHistoryUrl() -> historyPageInitializer
                     else -> homePageInitializer
