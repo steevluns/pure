@@ -10,8 +10,6 @@ import acr.browser.lightning.browser.tab.TabModel
 import acr.browser.lightning.compose.imeInsetsPadding
 import acr.browser.lightning.preview.TopCropTransformation
 import acr.browser.lightning.search.SuggestionsModel
-import android.app.DownloadManager
-import android.content.Intent
 import android.widget.FrameLayout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -165,13 +163,16 @@ fun BottomTabNavigationBar(
                 }
                 IconButton(
                     onClick = {
-                        runCatching {
-                            context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
-                        }.onFailure {
+                        val abDownloadManagerPackage = "com.abdownloadmanager"
+                        val launchIntent = context.packageManager
+                            .getLaunchIntentForPackage(abDownloadManagerPackage)
+                        if (launchIntent != null) {
+                            context.startActivity(launchIntent)
+                        } else {
                             android.widget.Toast.makeText(
                                 context,
-                                "تعذر فتح مدير التنزيلات",
-                                android.widget.Toast.LENGTH_SHORT
+                                "تطبيق AB Download Manager غير مثبت",
+                                android.widget.Toast.LENGTH_LONG
                             ).show()
                         }
                     }
