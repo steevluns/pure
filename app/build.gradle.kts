@@ -24,6 +24,11 @@ android {
         targetSdk = 37
         versionName = "3.0"
         vectorDrawables.useSupportLibrary = true
+
+        // Android 7.0 (API 24) and newer; include 32-bit and 64-bit ARM.
+        ndk {
+            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
+        }
     }
 
     val isCi = System.getenv("CI") == "true"
@@ -60,12 +65,6 @@ android {
             enableUnitTestCoverage = false
             enableAndroidTestCoverage = false
 
-            ndk {
-                abiFilters.add("arm64-v8a")
-                abiFilters.add("armeabi-v7a")
-                abiFilters.add("armeabi")
-                abiFilters.add("mips")
-            }
         }
     }
 
